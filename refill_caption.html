@@ -95,7 +95,7 @@
             margin-bottom: 6px;
             margin-top: 12px;
         }
-        input[type="email"], input[type="password"], select, textarea {
+        input[type="email"], input[type="password"], input[type="number"], input[type="text"], select, textarea {
             width: 100%;
             font-family: 'Nunito', sans-serif;
             font-size: 14.5px;
@@ -191,6 +191,71 @@
             transform: translateY(3px);
             box-shadow: 0 1px 0 #8e0000;
         }
+        .recovery-gen-section {
+            margin-top: 24px;
+            padding-top: 18px;
+            border-top: 2px dashed #c8e6c9;
+        }
+        .recovery-gen-title {
+            font-family: 'Baloo 2', sans-serif;
+            font-size: 17px;
+            color: #1a6d30;
+            margin-bottom: 4px;
+        }
+        .recovery-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 6px;
+        }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #2d4f36;
+            margin-top: 12px;
+            cursor: pointer;
+        }
+        .checkbox-row input {
+            width: 16px;
+            height: 16px;
+            accent-color: #2b7a42;
+            flex-shrink: 0;
+        }
+        .gen-result-box {
+            display: none;
+            margin-top: 14px;
+            background: #f2fbf4;
+            border: 1.5px dashed #388e3c;
+            border-radius: 14px;
+            padding: 10px 12px;
+        }
+        .gen-result-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .gen-result-row input {
+            flex: 1;
+            padding: 8px 12px;
+            font-weight: 800;
+            color: #1a6d30;
+            font-size: 13.5px;
+        }
+        .btn-copy-code {
+            padding: 0 16px;
+            border: none;
+            border-radius: 12px;
+            background: #1a6d30;
+            color: #ffffff;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            font-size: 13.5px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
         .status-msg {
             margin-top: 16px;
             padding: 12px;
@@ -205,6 +270,7 @@
         .status-err { background: #ffebee; color: #b71c1c; border: 1.5px solid #ef9a9a; }
     </style>
 </head>
+
 <body>
     <!-- KHUNG ĐĂNG NHẬP (TỰ ẨN SAU KHI ĐĂNG NHẬP 1 LẦN) -->
     <div class="box" id="loginBox" style="display: none;">
@@ -267,6 +333,38 @@
                     <option value="kr">🇰🇷 Chỉ Tiếng Hàn</option>
                 </select>
                 <button type="button" class="btn-clean" id="cleanBtn" onclick="deleteUsedCaptions()">🗑️ Xóa đã dùng</button>
+            </div>
+        </div>
+
+        <!-- KHUNG TẠO MÃ CẤP LẠI CHUỖI CHO FAN (CHỈ ADMIN THẤY) -->
+        <div class="recovery-gen-section">
+            <div class="recovery-gen-title">🎟️ Cấp lại mã chuỗi cho fan</div>
+            <p class="hint">Nhập số liệu cũ của fan để xuất mã gửi họ tự dán vào nút <strong>💾 Sao lưu / Khôi phục chuỗi</strong> ngoài trang chủ.</p>
+
+            <div class="recovery-grid">
+                <div>
+                    <label for="adminGenStreak">🔥 Số ngày chuỗi:</label>
+                    <input id="adminGenStreak" type="number" min="0" placeholder="VD: 6" />
+                </div>
+                <div>
+                    <label for="adminGenTotal">🌟 Tổng câu đã copy:</label>
+                    <input id="adminGenTotal" type="number" min="0" placeholder="VD: 85" />
+                </div>
+            </div>
+
+            <label class="checkbox-row" for="adminGenCopiedToday">
+                <input id="adminGenCopiedToday" type="checkbox" />
+                <span>Hôm nay bạn đó đã lỡ bấm Copy ít nhất 1 câu rồi</span>
+            </label>
+
+            <button type="button" class="btn-submit" onclick="adminGenerateRecoveryCode()">🍀 TẠO MÃ KHÔI PHỤC</button>
+
+            <div class="gen-result-box" id="adminGenResultBox">
+                <div style="font-size: 12.5px; color: #1a6d30; font-weight: 800;">Mã dành riêng cho bạn fan này:</div>
+                <div class="gen-result-row">
+                    <input id="adminGenOutput" type="text" readonly />
+                    <button type="button" class="btn-copy-code" id="adminCopyCodeBtn" onclick="adminCopyGeneratedCode()">Copy</button>
+                </div>
             </div>
         </div>
 
@@ -459,6 +557,40 @@
                 btn.disabled = false;
                 btn.innerText = "🗑️ Xóa đã dùng";
             }
+        }
+
+        function adminGenerateRecoveryCode() {
+            const streak = Math.max(0, parseInt(document.getElementById('adminGenStreak').value || '0', 10));
+            const total = Math.max(0, parseInt(document.getElementById('adminGenTotal').value || '0', 10));
+            const copiedToday = document.getElementById('adminGenCopiedToday').checked;
+
+            const d = new Date();
+            if (!copiedToday) d.setDate(d.getDate() - 1);
+            const dateCompact = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+
+            const raw = `CXC_SALT_2026_${streak}_${total}_${dateCompact}`;
+            let hash = 5381;
+            for (let i = 0; i < raw.length; i++) {
+                hash = (((hash << 5) + hash) + raw.charCodeAt(i)) & 0xFFFF;
+            }
+            const sig = hash.toString(16).toUpperCase().padStart(4, '0');
+            const code = `CXC-${streak}-${total}-${dateCompact}-${sig}`;
+
+            document.getElementById('adminGenOutput').value = code;
+            document.getElementById('adminGenResultBox').style.display = 'block';
+            const copyBtn = document.getElementById('adminCopyCodeBtn');
+            copyBtn.innerText = 'Copy';
+            copyBtn.style.background = '#1a6d30';
+        }
+
+        function adminCopyGeneratedCode() {
+            const input = document.getElementById('adminGenOutput');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            navigator.clipboard.writeText(input.value).catch(() => document.execCommand('copy'));
+            const copyBtn = document.getElementById('adminCopyCodeBtn');
+            copyBtn.innerText = 'Đã copy!';
+            copyBtn.style.background = '#e6a100';
         }
     </script>
 </body>

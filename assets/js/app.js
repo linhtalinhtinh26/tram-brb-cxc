@@ -50,9 +50,8 @@ let currentCaptionText = "";
 let currentCaptionRef = null;
 let currentCaptionLang = null;
 let isCopying = false;
-let isLoadingCaption = false; // Tối ưu: Khóa cờ ngôn ngữ khi đang tải
+let isLoadingCaption = false;
 
-// Lưu trữ danh sách caption đã xáo trộn ngẫu nhiên
 let shuffledCaptions = { en: [], kr: [] };
 
 const welcomePlaceholder = document.getElementById('welcomePlaceholder');
@@ -72,9 +71,8 @@ const speechTextEl = document.getElementById('speechText');
 // ==========================================
 // ⚙️ REAL-TIME CAPTION SYSTEM (FIREBASE)
 // ==========================================
-
 function setLanguage(lang) {
-    if (currentLang === lang || isLoadingCaption) return; // Tối ưu: Bỏ qua nếu đang tải
+    if (currentLang === lang || isLoadingCaption) return;
     currentLang = lang;
 
     document.getElementById('btn-lang-en').classList.toggle('active', lang === 'en');
@@ -92,7 +90,6 @@ function setLanguage(lang) {
     pickRandomOtherCaption(false);
 }
 
-// Trích xuất ngẫu nhiên dữ liệu Caption trạng thái chưa sử dụng
 async function fetchNextUniqueCaption(lang, excludeId = null) {
     const snapshot = await db.collection('captions')
         .where('lang', '==', lang)
@@ -107,7 +104,6 @@ async function fetchNextUniqueCaption(lang, excludeId = null) {
     return { text: randomDoc.data().text, ref: randomDoc.ref, lang: lang };
 }
 
-// Giao dịch đánh dấu isUsed (State sync) khi người dùng hoàn thành copy
 async function claimCaption(ref, lang) {
     for (let attempt = 0; attempt < 2; attempt++) {
         try {
@@ -129,16 +125,14 @@ async function checkStock(lang) {
     return !snap.empty;
 }
 
-// Điều hướng hiển thị Caption và bắt lỗi truy vấn
 async function pickRandomOtherCaption(animate = true, prefetch = null) {
     if (!currentLang) return;
-    isLoadingCaption = true; // Tối ưu: Bắt đầu tải khóa nút
+    isLoadingCaption = true;
     currentCaptionRef = null;
-    
+
     const requestLang = currentLang;
     const usePrefetch = prefetch && prefetch.lang === requestLang;
 
-    // Giữ nguyên giao diện nếu có data prefetch
     if (!usePrefetch) {
         captionTextEl.classList.add('out-of-stock');
         captionTextEl.innerText = "⏳ Hệ thống đang bốc caption duy nhất...";
@@ -148,7 +142,6 @@ async function pickRandomOtherCaption(animate = true, prefetch = null) {
     try {
         const picked = usePrefetch ? await prefetch.promise : await fetchNextUniqueCaption(requestLang);
 
-        // Hủy render nếu user chuyển ngôn ngữ giữa chừng
         if (requestLang !== currentLang) {
             isLoadingCaption = false;
             return;
@@ -183,7 +176,6 @@ async function pickRandomOtherCaption(animate = true, prefetch = null) {
         else renderCaption();
 
     } catch (error) {
-        // Thông báo lỗi truy xuất/hết Quota tại Frontend
         captionTextEl.classList.add('out-of-stock');
         captionTextEl.innerHTML = `❌ Lỗi kết nối hoặc Firebase quá tải:<br><span style="font-size: 14px; color: #d32f2f;">${error.message}</span><br>Vui lòng F5 thử lại!`;
         currentCaptionText = "";
@@ -192,7 +184,7 @@ async function pickRandomOtherCaption(animate = true, prefetch = null) {
         console.error("Caption Load Error:", error);
     } finally {
         isCopying = false;
-        isLoadingCaption = false; // Tối ưu: Mở khóa
+        isLoadingCaption = false;
     }
 }
 
@@ -229,7 +221,6 @@ function updateScallopFrame() {
     const r = 26;
     const bump = 5;
 
-    // Top edge
     const lx = w - 2 * r;
     const nx = Math.max(3, Math.round(lx / 22));
     const dx = lx / nx;
@@ -241,10 +232,8 @@ function updateScallopFrame() {
         d += ` Q ${xMid} ${-bump} ${xEnd} 0`;
     }
 
-    // Top-Right Corner
     d += ` A ${r} ${r} 0 0 1 ${w} ${r}`;
 
-    // Right edge
     const ly = h - 2 * r;
     const ny = Math.max(3, Math.round(ly / 22));
     const dy = ly / ny;
@@ -254,27 +243,22 @@ function updateScallopFrame() {
         d += ` Q ${w + bump} ${yMid} ${w} ${yEnd}`;
     }
 
-    // Bottom-Right Corner
     d += ` A ${r} ${r} 0 0 1 ${w - r} ${h}`;
 
-    // Bottom edge
     for (let i = 0; i < nx; i++) {
         const xMid = w - r - i * dx - dx / 2;
         const xEnd = w - r - (i + 1) * dx;
         d += ` Q ${xMid} ${h + bump} ${xEnd} ${h}`;
     }
 
-    // Bottom-Left Corner
     d += ` A ${r} ${r} 0 0 1 0 ${h - r}`;
 
-    // Left edge
     for (let i = 0; i < ny; i++) {
         const yMid = h - r - i * dy - dy / 2;
         const yEnd = h - r - (i + 1) * dy;
         d += ` Q ${-bump} ${yMid} 0 ${yEnd}`;
     }
 
-    // Top-Left Corner
     d += ` A ${r} ${r} 0 0 1 ${r} 0 Z`;
 
     pathOuter.setAttribute('d', d);
@@ -287,14 +271,13 @@ function updateScallopFrame() {
     }
 }
 
-// Tối ưu Throttle giới hạn tần suất vẽ lại thẻ mây trên thiết bị di động
 let scallopResizeTimer;
 function scheduleScallopUpdate() {
     if (!scallopResizeTimer) {
         scallopResizeTimer = setTimeout(() => {
             scallopResizeTimer = null;
             requestAnimationFrame(updateScallopFrame);
-        }, 100); 
+        }, 100);
     }
 }
 window.addEventListener('resize', scheduleScallopUpdate);
@@ -302,7 +285,6 @@ window.addEventListener('resize', scheduleScallopUpdate);
 // ==========================================
 // 3. COPY BUTTON & BURST PARTICLES
 // ==========================================
-// Ghi nội dung text vào Clipboard
 async function copyTextToClipboard(text) {
     try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -348,7 +330,6 @@ async function handleCopyClick() {
     currentCaptionRef = null;
     const claimPromise = claimCaption(ref, lang);
 
-    // Tải trước (prefetch) caption kế tiếp để giảm delay UI
     const nextPromise = fetchNextUniqueCaption(lang, ref.id);
     nextPromise.catch(() => {});
 
@@ -371,7 +352,7 @@ async function handleCopyClick() {
             document.getElementById('recoverySuccessModal').classList.add('show');
             try {
                 const audio = document.getElementById('milestoneAudioPlayer');
-                audio.currentTime = 0; audio.play().catch(()=>{});
+                audio.currentTime = 0; audio.play().catch(() => {});
             } catch (err) {}
         }, 800);
     } else if (streakData.isMilestone) {
@@ -386,7 +367,6 @@ async function handleCopyClick() {
     }, 1000);
 }
 
-// Hiệu ứng hạt Emojis khi copy
 function burstAnimalEmojis() {
     const emojis = ['🐶', '🦊', '🦅', '🦒', '🐢', '🍀', '✨'];
     const rect = copyBtn.getBoundingClientRect();
@@ -435,7 +415,7 @@ function showToast(msg) {
 }
 
 // ==========================================
-// 4. ADVANCED COUNTER, STREAK & RECOVERY SYSTEM
+// 4. ADVANCED COUNTER, STREAK, 3-LAYER STORAGE & BACKUP SYSTEM
 // ==========================================
 const DATE_KEY = 'cloveris_br_date_record';
 const DAILY_COUNT_KEY = 'cloveris_br_count_record';
@@ -445,9 +425,30 @@ const LAST_STREAK_DATE_KEY = 'cloveris_br_last_streak_date';
 const FROZEN_STREAK_KEY = 'cloveris_frozen_streak';
 const MISSED_DAYS_KEY = 'cloveris_missed_days';
 const FROZEN_DATE_KEY = 'cloveris_frozen_date';
+const BACKUP_COOKIE_NAME = 'cloveris_br_mirror';
+
+function safeGetStorage(key) {
+    try {
+        return localStorage.getItem(key);
+    } catch (e) {
+        return null;
+    }
+}
+
+function safeSetStorage(key, val) {
+    try {
+        localStorage.setItem(key, val);
+    } catch (e) {}
+}
+
+function safeRemoveStorage(key) {
+    try {
+        localStorage.removeItem(key);
+    } catch (e) {}
+}
 
 function getSafeInt(key) {
-    const val = parseInt(localStorage.getItem(key) || '0', 10);
+    const val = parseInt(safeGetStorage(key) || '0', 10);
     return Number.isFinite(val) && val > 0 ? val : 0;
 }
 
@@ -466,10 +467,214 @@ function getDiffDays(dateStr1, dateStr2) {
     return Math.round((utc2 - utc1) / (1000 * 60 * 60 * 24));
 }
 
+// --- Đồng bộ dự phòng 3 lớp (localStorage + Cookie + IndexedDB) ---
+function readMirrorCookie() {
+    try {
+        const match = document.cookie.match(new RegExp('(?:^|; )' + BACKUP_COOKIE_NAME + '=([^;]*)'));
+        if (!match) return null;
+        return JSON.parse(decodeURIComponent(match[1]));
+    } catch (e) {
+        return null;
+    }
+}
+
+function writeMirrorCookie(payload) {
+    try {
+        const encoded = encodeURIComponent(JSON.stringify(payload));
+        document.cookie = `${BACKUP_COOKIE_NAME}=${encoded}; max-age=31536000; path=/; SameSite=Lax`;
+    } catch (e) {}
+}
+
+function openStatsIDB() {
+    return new Promise((resolve) => {
+        try {
+            if (!window.indexedDB) return resolve(null);
+            const req = indexedDB.open('cloveris_br_vault', 1);
+            req.onupgradeneeded = (e) => {
+                const idb = e.target.result;
+                if (!idb.objectStoreNames.contains('stats')) {
+                    idb.createObjectStore('stats');
+                }
+            };
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = () => resolve(null);
+        } catch (e) {
+            resolve(null);
+        }
+    });
+}
+
+async function writeStatsIDB(payload) {
+    const idb = await openStatsIDB();
+    if (!idb) return;
+    try {
+        const tx = idb.transaction('stats', 'readwrite');
+        tx.objectStore('stats').put(payload, 'current');
+    } catch (e) {}
+}
+
+async function readStatsIDB() {
+    const idb = await openStatsIDB();
+    if (!idb) return null;
+    return new Promise((resolve) => {
+        try {
+            const tx = idb.transaction('stats', 'readonly');
+            const req = tx.objectStore('stats').get('current');
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+        } catch (e) {
+            resolve(null);
+        }
+    });
+}
+
+function getCurrentStatsPayload() {
+    return {
+        date: safeGetStorage(DATE_KEY) || '',
+        daily: getSafeInt(DAILY_COUNT_KEY),
+        total: getSafeInt(TOTAL_COUNT_KEY),
+        streak: getSafeInt(STREAK_KEY),
+        lastStreakDate: safeGetStorage(LAST_STREAK_DATE_KEY) || '',
+        frozenStreak: getSafeInt(FROZEN_STREAK_KEY),
+        missedDays: getSafeInt(MISSED_DAYS_KEY),
+        frozenDate: safeGetStorage(FROZEN_DATE_KEY) || ''
+    };
+}
+
+function applyStatsPayload(data) {
+    if (!data || typeof data !== 'object') return;
+    if (data.date) safeSetStorage(DATE_KEY, data.date);
+    safeSetStorage(DAILY_COUNT_KEY, String(Math.max(0, parseInt(data.daily || 0, 10))));
+    safeSetStorage(TOTAL_COUNT_KEY, String(Math.max(0, parseInt(data.total || 0, 10))));
+    safeSetStorage(STREAK_KEY, String(Math.max(0, parseInt(data.streak || 0, 10))));
+    if (data.lastStreakDate) safeSetStorage(LAST_STREAK_DATE_KEY, data.lastStreakDate);
+    if (data.frozenStreak > 0) {
+        safeSetStorage(FROZEN_STREAK_KEY, String(data.frozenStreak));
+        safeSetStorage(MISSED_DAYS_KEY, String(data.missedDays || 1));
+        if (data.frozenDate) safeSetStorage(FROZEN_DATE_KEY, data.frozenDate);
+    }
+}
+
+function syncAllStorageLayers() {
+    const payload = getCurrentStatsPayload();
+    writeMirrorCookie(payload);
+    writeStatsIDB(payload);
+}
+
+// --- Cảnh báo nếu mở bằng trình duyệt nhúng trong app (X, Threads, FB, Zalo) ---
+function checkInAppBrowserWarning() {
+    const ua = navigator.userAgent || navigator.vendor || window.opera || '';
+    const isInApp = /FBAN|FBAV|Instagram|Threads|Barcelona|Twitter|Zalo|Line|MicroMessenger|TikTok/i.test(ua);
+    if (!isInApp) return;
+
+    const contentEl = document.querySelector('.scrapbook-content');
+    if (!contentEl || document.getElementById('inAppBrowserNotice')) return;
+
+    const notice = document.createElement('div');
+    notice.id = 'inAppBrowserNotice';
+    notice.style.cssText = 'background:#fff4e5; border:2px solid #ffb74d; color:#663c00; border-radius:14px; padding:10px 14px; margin:0 0 14px 0; font-size:13px; line-height:1.45; text-align:left; box-shadow:0 3px 0 rgba(255,183,77,0.35);';
+    notice.innerHTML = '⚠️ <strong>Bạn đang mở trạm trong trình duyệt của app (X / Threads / Zalo):</strong> Trình duyệt trong app thường tự xóa dữ liệu qua đêm làm mất chuỗi! Hãy bấm nút <strong>⋯ / Chia sẻ</strong> ➔ chọn <strong>Mở bằng Safari / Chrome</strong> để lưu chuỗi vĩnh viễn nhé!';
+    contentEl.insertBefore(notice, contentEl.firstChild);
+}
+
+// --- Mã Sao Lưu / Khôi Phục Tiến Độ (Offline) ---
+function computeBackupChecksum(streak, total, dateCompact) {
+    const raw = `CXC_SALT_2026_${streak}_${total}_${dateCompact}`;
+    let hash = 5381;
+    for (let i = 0; i < raw.length; i++) {
+        hash = ((hash << 5) + hash) + raw.charCodeAt(i);
+        hash = hash & 0xFFFF;
+    }
+    return hash.toString(16).toUpperCase().padStart(4, '0');
+}
+
+function generateBackupCode() {
+    const streak = getSafeInt(STREAK_KEY);
+    const total = getSafeInt(TOTAL_COUNT_KEY);
+    const lastDate = (safeGetStorage(LAST_STREAK_DATE_KEY) || safeGetStorage(DATE_KEY) || getTodayString()).replace(/-/g, '');
+    const sig = computeBackupChecksum(streak, total, lastDate);
+    return `CXC-${streak}-${total}-${lastDate}-${sig}`;
+}
+
+function openBackupModal() {
+    let modal = document.getElementById('backupRestoreModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'backupRestoreModal';
+        modal.className = 'custom-modal-overlay';
+        modal.innerHTML = `
+            <div class="custom-modal-box" style="max-width: 390px;">
+                <h2 style="color: #1a6d30;">💾 SAO LƯU & KHÔI PHỤC CHUỖI</h2>
+                <p style="font-size: 13.5px; margin-bottom: 10px;">Copy mã bên dưới cất đi để phòng khi đổi trình duyệt (X/Threads ➔ Safari/Chrome) hoặc đổi máy không bị mất chuỗi:</p>
+                <div style="display:flex; gap:6px; margin-bottom:14px;">
+                    <input id="myBackupCodeInput" type="text" readonly style="flex:1; padding:9px 10px; border:2px solid #b8e3c4; border-radius:10px; font-weight:800; color:#1a6d30; background:#f4fbf6; font-size:13px;" />
+                    <button type="button" onclick="copyMyBackupCode()" style="background:#2e8b47; color:#fff; border:none; border-radius:10px; padding:0 14px; font-weight:800; cursor:pointer;">Copy</button>
+                </div>
+                <hr style="border:none; border-top:1.5px dashed #d8e8dc; margin:12px 0;" />
+                <p style="font-size: 13.5px; margin-bottom: 8px; font-weight:700;">Đã có mã lưu từ trước? Dán vào đây để khôi phục:</p>
+                <input id="restoreCodeInput" type="text" placeholder="Ví dụ: CXC-6-85-20261128-A1B2" style="width:100%; box-sizing:border-box; padding:9px 10px; border:2px solid #f7c2d2; border-radius:10px; font-size:13.5px; margin-bottom:10px;" />
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <button type="button" class="modal-btn" onclick="applyRestoreCode()">Khôi Phục Tiến Độ</button>
+                    <button type="button" class="modal-btn-secondary" onclick="document.getElementById('backupRestoreModal').classList.remove('show')">Đóng</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+    document.getElementById('myBackupCodeInput').value = generateBackupCode();
+    document.getElementById('restoreCodeInput').value = '';
+    modal.classList.add('show');
+}
+
+async function copyMyBackupCode() {
+    const code = document.getElementById('myBackupCodeInput').value;
+    const ok = await copyTextToClipboard(code);
+    showToast(ok ? '🍀 Đã copy mã lưu chuỗi! Hãy cất vào Ghi chú nhé!' : 'Không copy được, bạn giữ tay chọn mã để copy nha!');
+}
+
+function applyRestoreCode() {
+    const raw = (document.getElementById('restoreCodeInput').value || '').trim().toUpperCase();
+    const parts = raw.split('-');
+    if (parts.length !== 5 || parts[0] !== 'CXC') {
+        showToast('❌ Mã khôi phục không đúng định dạng!');
+        return;
+    }
+    const streak = parseInt(parts[1], 10);
+    const total = parseInt(parts[2], 10);
+    const dateCompact = parts[3];
+    const sig = parts[4];
+
+    if (!Number.isFinite(streak) || !Number.isFinite(total) || dateCompact.length !== 8) {
+        showToast('❌ Dữ liệu trong mã không hợp lệ!');
+        return;
+    }
+    if (computeBackupChecksum(streak, total, dateCompact) !== sig) {
+        showToast('❌ Mã khôi phục bị sai hoặc thiếu ký tự!');
+        return;
+    }
+
+    const formattedDate = `${dateCompact.slice(0, 4)}-${dateCompact.slice(4, 6)}-${dateCompact.slice(6, 8)}`;
+    const today = getTodayString();
+
+    clearFrozenState();
+    safeSetStorage(STREAK_KEY, String(streak));
+    safeSetStorage(TOTAL_COUNT_KEY, String(total));
+    safeSetStorage(LAST_STREAK_DATE_KEY, formattedDate);
+    safeSetStorage(DATE_KEY, formattedDate);
+    if (formattedDate !== today) {
+        safeSetStorage(DAILY_COUNT_KEY, '0');
+    }
+
+    syncAllStorageLayers();
+    initDailyCounter(true);
+    document.getElementById('backupRestoreModal').classList.remove('show');
+    showToast(`🎉 Đã khôi phục thành công chuỗi ${streak} ngày & tổng ${total} câu!`);
+}
+
 function clearFrozenState() {
-    localStorage.removeItem(FROZEN_STREAK_KEY);
-    localStorage.removeItem(MISSED_DAYS_KEY);
-    localStorage.removeItem(FROZEN_DATE_KEY);
+    safeRemoveStorage(FROZEN_STREAK_KEY);
+    safeRemoveStorage(MISSED_DAYS_KEY);
+    safeRemoveStorage(FROZEN_DATE_KEY);
 }
 
 function updateRecoveryBanner() {
@@ -479,8 +684,8 @@ function updateRecoveryBanner() {
     const today = getTodayString();
     const frozenStreak = getSafeInt(FROZEN_STREAK_KEY);
     const missedDays = getSafeInt(MISSED_DAYS_KEY);
-    const frozenDate = localStorage.getItem(FROZEN_DATE_KEY);
-    const dailyCount = (localStorage.getItem(DATE_KEY) === today) ? getSafeInt(DAILY_COUNT_KEY) : 0;
+    const frozenDate = safeGetStorage(FROZEN_DATE_KEY);
+    const dailyCount = (safeGetStorage(DATE_KEY) === today) ? getSafeInt(DAILY_COUNT_KEY) : 0;
 
     if (frozenStreak > 0 && (!frozenDate || frozenDate === today)) {
         const targetCaps = (missedDays * 2) + 1;
@@ -497,15 +702,36 @@ function updateRecoveryBanner() {
     }
 }
 
-function initDailyCounter() {
+function initDailyCounter(isSilentRestore = false) {
     const today = getTodayString();
-    const storedDate = localStorage.getItem(DATE_KEY);
+    let storedDate = safeGetStorage(DATE_KEY);
+    const lastStreakDate = safeGetStorage(LAST_STREAK_DATE_KEY);
 
     let dailyCount = getSafeInt(DAILY_COUNT_KEY);
     let totalCount = getSafeInt(TOTAL_COUNT_KEY);
     let streak = getSafeInt(STREAK_KEY);
     let frozenStreak = getSafeInt(FROZEN_STREAK_KEY);
-    let frozenDate = localStorage.getItem(FROZEN_DATE_KEY);
+    let frozenDate = safeGetStorage(FROZEN_DATE_KEY);
+
+    // Nếu localStorage trống nhưng Cookie dự phòng vẫn còn dữ liệu -> Phục hồi ngay lập tức
+    if (totalCount === 0 && streak === 0 && frozenStreak === 0) {
+        const cookieBackup = readMirrorCookie();
+        if (cookieBackup && (cookieBackup.total > 0 || cookieBackup.streak > 0 || cookieBackup.frozenStreak > 0)) {
+            applyStatsPayload(cookieBackup);
+            storedDate = safeGetStorage(DATE_KEY);
+            dailyCount = getSafeInt(DAILY_COUNT_KEY);
+            totalCount = getSafeInt(TOTAL_COUNT_KEY);
+            streak = getSafeInt(STREAK_KEY);
+            frozenStreak = getSafeInt(FROZEN_STREAK_KEY);
+            frozenDate = safeGetStorage(FROZEN_DATE_KEY);
+        }
+    }
+
+    // Đồng bộ chéo nếu DATE_KEY bị thiếu nhưng LAST_STREAK_DATE_KEY còn
+    if (!storedDate && lastStreakDate) {
+        storedDate = lastStreakDate;
+        safeSetStorage(DATE_KEY, storedDate);
+    }
 
     // 1. Nếu có chuỗi đóng băng từ ngày hôm trước mà sang ngày mới vẫn chưa bù xong -> Hủy quyền bù
     if (frozenStreak > 0 && frozenDate && frozenDate !== today) {
@@ -518,27 +744,26 @@ function initDailyCounter() {
     if (storedDate && storedDate !== today) {
         const diff = getDiffDays(storedDate, today);
 
-        // Chỉ đóng băng nếu đứt chuỗi > 1 ngày và chưa đóng băng trong hôm nay
         if (diff > 1 && streak > 0 && frozenStreak === 0) {
             frozenStreak = streak;
             const missedDays = diff - 1;
-            localStorage.setItem(FROZEN_STREAK_KEY, frozenStreak.toString());
-            localStorage.setItem(MISSED_DAYS_KEY, missedDays.toString());
-            localStorage.setItem(FROZEN_DATE_KEY, today);
+            safeSetStorage(FROZEN_STREAK_KEY, frozenStreak.toString());
+            safeSetStorage(MISSED_DAYS_KEY, missedDays.toString());
+            safeSetStorage(FROZEN_DATE_KEY, today);
 
             streak = 0;
-            localStorage.setItem(STREAK_KEY, '0');
+            safeSetStorage(STREAK_KEY, '0');
         }
 
         dailyCount = 0;
-        localStorage.setItem(DAILY_COUNT_KEY, '0');
+        safeSetStorage(DAILY_COUNT_KEY, '0');
     }
 
     // 3. Tự vá lỗi dây chuyền: đã copy hôm nay và không trong chế độ bù nhưng chuỗi vẫn bằng 0
     if (frozenStreak === 0 && streak === 0 && storedDate === today && dailyCount > 0) {
         streak = 1;
-        localStorage.setItem(STREAK_KEY, '1');
-        localStorage.setItem(LAST_STREAK_DATE_KEY, today);
+        safeSetStorage(STREAK_KEY, '1');
+        safeSetStorage(LAST_STREAK_DATE_KEY, today);
     }
 
     copyCounterEl.innerText = dailyCount;
@@ -546,14 +771,17 @@ function initDailyCounter() {
     document.getElementById('streakCount').innerText = streak;
 
     updateRecoveryBanner();
+    syncAllStorageLayers();
 
-    document.getElementById('rulesModal').classList.add('show');
+    if (!isSilentRestore) {
+        document.getElementById('rulesModal').classList.add('show');
+    }
 }
 
 function incrementDailyCounter() {
     const today = getTodayString();
-    const storedDate = localStorage.getItem(DATE_KEY);
-    const lastStreakDate = localStorage.getItem(LAST_STREAK_DATE_KEY);
+    const storedDate = safeGetStorage(DATE_KEY);
+    const lastStreakDate = safeGetStorage(LAST_STREAK_DATE_KEY) || storedDate;
 
     let dailyCount = getSafeInt(DAILY_COUNT_KEY);
     let totalCount = getSafeInt(TOTAL_COUNT_KEY);
@@ -562,28 +790,27 @@ function incrementDailyCounter() {
     let missedDays = getSafeInt(MISSED_DAYS_KEY);
 
     totalCount++;
-    localStorage.setItem(TOTAL_COUNT_KEY, totalCount.toString());
+    safeSetStorage(TOTAL_COUNT_KEY, totalCount.toString());
     document.getElementById('totalCount').innerText = totalCount;
 
     if (storedDate !== today) {
         dailyCount = 1;
-        localStorage.setItem(DATE_KEY, today);
+        safeSetStorage(DATE_KEY, today);
     } else {
         dailyCount++;
     }
-    localStorage.setItem(DAILY_COUNT_KEY, dailyCount.toString());
+    safeSetStorage(DAILY_COUNT_KEY, dailyCount.toString());
     copyCounterEl.innerText = dailyCount;
 
     let justHitMilestone = false;
     let justRecovered = false;
 
     if (frozenStreak > 0) {
-        // Đang trong ngày thử thách bù chuỗi
         const requiredCaps = (missedDays * 2) + 1;
         if (dailyCount >= requiredCaps) {
             streak = frozenStreak + 1;
-            localStorage.setItem(STREAK_KEY, streak.toString());
-            localStorage.setItem(LAST_STREAK_DATE_KEY, today);
+            safeSetStorage(STREAK_KEY, streak.toString());
+            safeSetStorage(LAST_STREAK_DATE_KEY, today);
             document.getElementById('streakCount').innerText = streak;
 
             clearFrozenState();
@@ -595,7 +822,6 @@ function incrementDailyCounter() {
             document.getElementById('successStreakText').innerText = streak;
         }
     } else {
-        // Luồng tính chuỗi bình thường
         if (lastStreakDate !== today || streak === 0) {
             if (streak > 0 && lastStreakDate && getDiffDays(lastStreakDate, today) === 1) {
                 streak++;
@@ -603,8 +829,8 @@ function incrementDailyCounter() {
                 streak = 1;
             }
 
-            localStorage.setItem(STREAK_KEY, streak.toString());
-            localStorage.setItem(LAST_STREAK_DATE_KEY, today);
+            safeSetStorage(STREAK_KEY, streak.toString());
+            safeSetStorage(LAST_STREAK_DATE_KEY, today);
             document.getElementById('streakCount').innerText = streak;
 
             if (streak > 0 && streak % 5 === 0) justHitMilestone = true;
@@ -612,6 +838,7 @@ function incrementDailyCounter() {
     }
 
     updateRecoveryBanner();
+    syncAllStorageLayers();
 
     return { streak: streak, isMilestone: justHitMilestone, isRecovery: justRecovered };
 }
@@ -628,8 +855,8 @@ function checkAndShowRecoveryPrompt() {
     const today = getTodayString();
     const frozenStreak = getSafeInt(FROZEN_STREAK_KEY);
     const missedDays = getSafeInt(MISSED_DAYS_KEY);
-    const frozenDate = localStorage.getItem(FROZEN_DATE_KEY);
-    const dailyCount = (localStorage.getItem(DATE_KEY) === today) ? getSafeInt(DAILY_COUNT_KEY) : 0;
+    const frozenDate = safeGetStorage(FROZEN_DATE_KEY);
+    const dailyCount = (safeGetStorage(DATE_KEY) === today) ? getSafeInt(DAILY_COUNT_KEY) : 0;
 
     if (frozenStreak > 0 && (!frozenDate || frozenDate === today)) {
         const targetCaps = (missedDays * 2) + 1;
@@ -639,7 +866,6 @@ function checkAndShowRecoveryPrompt() {
 
         document.getElementById('recoveryPromptModal').classList.add('show');
 
-        // Nếu người dùng F5 giữa chừng khi đã bù được một phần, nhắc rõ tiến độ hiện tại
         if (dailyCount > 0 && dailyCount < targetCaps) {
             showToast(`🍀 Bạn đang bù chuỗi: đã xong ${dailyCount}/${targetCaps} caption hôm nay!`);
         }
@@ -656,23 +882,22 @@ function closeRecoveryPrompt() {
 
 function declineRecovery() {
     const today = getTodayString();
-    const dailyCount = (localStorage.getItem(DATE_KEY) === today) ? getSafeInt(DAILY_COUNT_KEY) : 0;
+    const dailyCount = (safeGetStorage(DATE_KEY) === today) ? getSafeInt(DAILY_COUNT_KEY) : 0;
 
     clearFrozenState();
-
     updateRecoveryBanner();
 
-    // Nếu hôm nay đã copy ít nhất 1 cap rồi thì tính ngay chuỗi mới là 1, không để kẹt ở 0
     if (dailyCount > 0) {
-        localStorage.setItem(STREAK_KEY, '1');
-        localStorage.setItem(LAST_STREAK_DATE_KEY, today);
+        safeSetStorage(STREAK_KEY, '1');
+        safeSetStorage(LAST_STREAK_DATE_KEY, today);
         document.getElementById('streakCount').innerText = '1';
     } else {
-        localStorage.setItem(STREAK_KEY, '0');
-        localStorage.removeItem(LAST_STREAK_DATE_KEY);
+        safeSetStorage(STREAK_KEY, '0');
+        safeRemoveStorage(LAST_STREAK_DATE_KEY);
         document.getElementById('streakCount').innerText = '0';
     }
 
+    syncAllStorageLayers();
     document.getElementById('recoveryPromptModal').classList.remove('show');
     showToast("Đã hủy khôi phục. Cùng cày lại từ đầu nhé!");
 }
@@ -695,7 +920,6 @@ let mascotTapCount = 0;
 let mascotTapStep = 0;
 let isMilestoneAudioPlaying = false;
 
-// Phát 1 file âm thanh và khóa đếm tap cho tới khi phát xong
 function playSingleMilestoneAudio(audioUrl) {
     const audio = document.getElementById('milestoneAudioPlayer');
     if (!audio || !audioUrl) return;
@@ -733,7 +957,6 @@ function playSingleMilestoneAudio(audioUrl) {
     }
 }
 
-// Mở bảng thông báo: luôn phát ngay sound của cột mốc gần nhất đã vượt qua
 function showMilestoneModal(streakNum) {
     currentModalStreak = streakNum;
     mascotTapCount = 0;
@@ -748,7 +971,6 @@ function showMilestoneModal(streakNum) {
     const isSpecialMilestone = (streakNum > 0 && streakNum % 5 === 0);
 
     if (isSpecialMilestone) {
-        // Ngày đặc biệt (5, 10, 15...)
         if (titleEl) titleEl.innerText = "Tuyệt vời quá!";
         if (descEl) {
             descEl.innerHTML = `COER đã duy trì được chuỗi <br><span id="milestoneNumber" class="milestone-num">${streakNum}</span>`;
@@ -757,7 +979,6 @@ function showMilestoneModal(streakNum) {
             subDescEl.innerHTML = `ngày liên tiếp<br>cùng TRẠM BRB CxC! 🍀`;
         }
     } else {
-        // Ngày thường từ 6 trở đi (6-9, 11-14, 16-19...)
         if (titleEl) titleEl.innerText = "Chúc mừng COER! 🌟";
         if (descEl) {
             descEl.innerHTML = `Cảm ơn bạn đã nỗ lực suốt <br><span id="milestoneNumber" class="milestone-num">${streakNum}</span>`;
@@ -771,7 +992,6 @@ function showMilestoneModal(streakNum) {
         hintEl.innerText = "Nhấp vào poyoiyoi 5 lần để nghe lại những sound của cột mốc qua";
     }
 
-    // Tự động phát sound của cột mốc gần nhất (VD: chuỗi 16 -> mốc 15 -> streak_3.mp3)
     const latestMilestoneIndex = Math.floor(streakNum / 5) - 1;
     if (latestMilestoneIndex >= 0 && streakAudioFiles.length > 0) {
         const audioIndex = latestMilestoneIndex % streakAudioFiles.length;
@@ -781,7 +1001,6 @@ function showMilestoneModal(streakNum) {
     modal.classList.add('show');
 }
 
-// Chỉ tính lượt nhấp sau khi sound hiện tại đã phát xong; đủ 5 lần sẽ mở sound từ mốc 5
 function handleMilestoneMascotTap() {
     const mascotEl = document.getElementById('milestoneMascotBtn');
     if (mascotEl) {
@@ -790,7 +1009,6 @@ function handleMilestoneMascotTap() {
         mascotEl.classList.add('mascot-pop');
     }
 
-    // Đang phát sound thì chưa tính lượt click
     if (isMilestoneAudioPlaying) return;
 
     const passedCount = Math.floor(currentModalStreak / 5);
@@ -799,7 +1017,6 @@ function handleMilestoneMascotTap() {
     mascotTapCount++;
     if (mascotTapCount < 5) return;
 
-    // Đủ 5 lần nhấp sau khi hết sound -> đặt lại đếm và phát lần lượt từ mốc 5 (streak_1)
     mascotTapCount = 0;
 
     const audioIndex = (mascotTapStep % passedCount) % streakAudioFiles.length;
@@ -900,7 +1117,7 @@ function playPoyoiyoiSound(retry = 0) {
 
         const playPromise = player.play();
         prefetchNextPoyoiyoiAudio();
-        
+
         if (playPromise !== undefined) {
             playPromise.catch(err => {
                 if (err.name === 'AbortError' || err.name === 'NotAllowedError') return;
@@ -963,13 +1180,23 @@ function spawnAudioNotes() {
 // ==========================================
 // 🚀 INITIALIZE ON LOAD
 // ==========================================
-document.addEventListener('DOMContentLoaded', () => {
-    initDailyCounter();
+document.addEventListener('DOMContentLoaded', async () => {
+    initDailyCounter(false);
+    checkInAppBrowserWarning();
+
+    // Kiểm tra thêm lớp dự phòng IndexedDB nếu localStorage & Cookie bị xóa sạch
+    const currentTotal = getSafeInt(TOTAL_COUNT_KEY);
+    const currentStreak = getSafeInt(STREAK_KEY);
+    const idbBackup = await readStatsIDB();
+    if (idbBackup && (idbBackup.total > currentTotal || idbBackup.streak > currentStreak)) {
+        applyStatsPayload(idbBackup);
+        initDailyCounter(true);
+    }
 
     fitTitleLines();
     window.addEventListener('load', fitTitleLines);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitleLines);
-    
+
     let fitRaf = null;
     window.addEventListener('resize', () => {
         if (fitRaf) return;
@@ -1029,17 +1256,17 @@ const titleBannerEl = document.querySelector('.title-banner');
 if (titleBannerEl) {
     titleBannerEl.addEventListener('click', () => {
         titleClickCount++;
-        
+
         if (titleClickTimer) clearTimeout(titleClickTimer);
         titleClickTimer = setTimeout(() => {
             titleClickCount = 0;
         }, 1500);
 
         if (titleClickCount === 5) {
-            titleClickCount = 0; 
-            
-            const currentStreak = parseInt(localStorage.getItem('cloveris_br_streak') || '0', 10);
-            
+            titleClickCount = 0;
+
+            const currentStreak = getSafeInt(STREAK_KEY);
+
             if (currentStreak < 5) {
                 showToast("🍀 Bạn cần đạt mốc tối thiểu 5 ngày để mở khóa sound kỷ niệm nhé!");
                 return;
