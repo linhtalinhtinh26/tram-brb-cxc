@@ -615,14 +615,14 @@ function openBackupModal() {
         });
         modal.innerHTML = `
             <div class="custom-modal-box" style="max-width: 380px; text-align: left;">
-                <h2 style="color: #1a6d30; text-align: center; margin-bottom: 6px;">🔑 GIỮ & CHUYỂN CHUỖI</h2>
+                <h2 style="color: #1a6d30; text-align: center; margin-bottom: 6px;">🔑 CHUYỂN CHUỖI</h2>
                 <p style="font-size: 12.5px; color: #5e7565; text-align: center; margin: 0 0 12px 0; line-height: 1.4;">
-                    Web tự lưu mỗi ngày rồi, chỉ dùng mục này khi cần đổi máy hoặc cất mã phòng thân.
+                    Dùng để chuyển mã chuỗi sang thiết bị hoặc trình duyệt khác.
                 </p>
 
                 <div style="background: #f4fbf6; border: 1.5px solid #b8e3c4; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
                     <div style="font-size: 13px; font-weight: 800; color: #1a6d30; margin-bottom: 6px;">
-                        📤 Lấy mã cất đi / Chuyển sang máy khác:
+                        📤 Lấy mã từ thiết bị / trình duyệt này:
                     </div>
                     <div style="display:flex; gap:6px;">
                         <input id="myBackupCodeInput" type="text" readonly style="flex:1; padding:8px 10px; border:1.5px solid #82c995; border-radius:10px; font-weight:800; color:#1a6d30; background:#ffffff; font-size:13px;" />
@@ -632,7 +632,7 @@ function openBackupModal() {
 
                 <div style="background: #fff8fa; border: 1.5px solid #f7c2d2; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px;">
                     <div style="font-size: 13px; font-weight: 800; color: #b83b66; margin-bottom: 6px;">
-                        📥 Đã có mã cũ? Dán vào để lấy lại chuỗi:
+                        📥 Nhập mã từ thiết bị / trình duyệt cũ:
                     </div>
                     <input id="restoreCodeInput" type="text" placeholder="Dán mã CXC-... vào đây" onkeydown="if(event.key==='Enter')applyRestoreCode()" style="width:100%; box-sizing:border-box; padding:8px 10px; border:1.5px solid #f7c2d2; border-radius:10px; font-size:13px; margin-bottom:8px;" />
                     <button type="button" class="modal-btn" style="width:100%; margin:0; padding:10px;" onclick="applyRestoreCode()">Nạp Chuỗi Vào Máy Này</button>
@@ -651,14 +651,14 @@ function openBackupModal() {
 async function copyMyBackupCode() {
     const code = document.getElementById('myBackupCodeInput').value;
     const ok = await copyTextToClipboard(code);
-    showToast(ok ? '🍀 Đã copy mã giữ chuỗi! Hãy cất vào Ghi chú nhé!' : 'Không copy được, bạn giữ tay chọn mã để copy nha!');
+    showToast(ok ? '🍀 Đã copy mã chuyển chuỗi! Hãy dán sang thiết bị/trình duyệt mới nhé!' : 'Không copy được, bạn giữ tay chọn mã để copy nha!');
 }
 
 function applyRestoreCode() {
     const raw = (document.getElementById('restoreCodeInput').value || '').trim().toUpperCase();
     const parts = raw.split('-');
     if (parts.length !== 5 || parts[0] !== 'CXC' || !/^\d+$/.test(parts[1]) || !/^\d+$/.test(parts[2]) || !/^\d{8}$/.test(parts[3])) {
-        showToast('❌ Mã khôi phục không đúng định dạng!');
+        showToast('❌ Mã chuyển chuỗi không đúng định dạng!');
         return;
     }
     const streak = parseInt(parts[1], 10);
@@ -667,7 +667,7 @@ function applyRestoreCode() {
     const sig = parts[4];
 
     if (computeBackupChecksum(streak, total, dateCompact) !== sig) {
-        showToast('❌ Mã khôi phục bị sai hoặc thiếu ký tự!');
+        showToast('❌ Mã chuyển chuỗi bị sai hoặc thiếu ký tự!');
         return;
     }
 
@@ -705,7 +705,7 @@ function applyRestoreCode() {
 
     const finalStreak = getSafeInt(STREAK_KEY);
     const finalTotal = getSafeInt(TOTAL_COUNT_KEY);
-    showToast(`🎉 Đã nạp thành công chuỗi ${finalStreak} ngày & tổng ${finalTotal} câu!`);
+    showToast(`🎉 Đã chuyển thành công chuỗi ${finalStreak} ngày & tổng ${finalTotal} câu!`);
 }
 
 function clearFrozenState() {
