@@ -617,7 +617,7 @@ function openBackupModal() {
             <div class="custom-modal-box" style="max-width: 380px; text-align: left;">
                 <h2 style="color: #1a6d30; text-align: center; margin-bottom: 6px;">🔑 CHUYỂN CHUỖI</h2>
                 <p style="font-size: 12.5px; color: #5e7565; text-align: center; margin: 0 0 12px 0; line-height: 1.4;">
-                    Dùng để chuyển mã chuỗi sang thiết bị hoặc trình duyệt khác.
+                    Dùng để chuyển mã chuỗi sang thiết bị hoặc trình duyệt khác. Và chỉ chuyển số chuỗi và số tổng số caption đã copy tính từ <strong>thời điểm nhận mã trở về trước</strong>!!
                 </p>
 
                 <div style="background: #f4fbf6; border: 1.5px solid #b8e3c4; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
