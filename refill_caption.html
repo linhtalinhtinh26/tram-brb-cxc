@@ -150,12 +150,12 @@
             transform: translateY(4px);
             box-shadow: 0 1px 0 #1c522c;
         }
-        .btn-submit:disabled, .btn-clean:disabled {
+        .btn-submit:disabled, .btn-clean:disabled, .btn-note-save:disabled {
             background: #9eb8a5;
             box-shadow: none;
             cursor: not-allowed;
         }
-        .cleanup-section {
+        .cleanup-section, .recovery-gen-section, .admin-note-section {
             margin-top: 24px;
             padding-top: 18px;
             border-top: 2px dashed #c8e6c9;
@@ -191,12 +191,7 @@
             transform: translateY(3px);
             box-shadow: 0 1px 0 #8e0000;
         }
-        .recovery-gen-section {
-            margin-top: 24px;
-            padding-top: 18px;
-            border-top: 2px dashed #c8e6c9;
-        }
-        .recovery-gen-title {
+        .recovery-gen-title, .admin-note-title {
             font-family: 'Baloo 2', sans-serif;
             font-size: 17px;
             color: #1a6d30;
@@ -255,6 +250,61 @@
             font-size: 13.5px;
             cursor: pointer;
             flex-shrink: 0;
+        }
+        .note-textarea {
+            margin-top: 10px;
+            min-height: 160px;
+            background: #fcfffd;
+            border: 2px solid #9fd0ae;
+            font-size: 14px;
+            line-height: 1.55;
+        }
+        .note-meta-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #4b6b54;
+        }
+        .note-actions-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .btn-note-save {
+            flex: 2;
+            padding: 11px 14px;
+            border: none;
+            border-radius: 14px;
+            background: #2b7a42;
+            color: #ffffff;
+            font-family: 'Baloo 2', sans-serif;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #1c522c;
+        }
+        .btn-note-save:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #1c522c;
+        }
+        .btn-note-clear {
+            flex: 1;
+            padding: 11px 12px;
+            border: 2px solid #ef9a9a;
+            border-radius: 14px;
+            background: #fff5f5;
+            color: #c62828;
+            font-family: 'Baloo 2', sans-serif;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .btn-note-clear:active {
+            transform: scale(0.97);
         }
         .status-msg {
             margin-top: 16px;
@@ -339,7 +389,7 @@
         <!-- KHUNG TẠO MÃ CẤP LẠI CHUỖI CHO FAN (CHỈ ADMIN THẤY) -->
         <div class="recovery-gen-section">
             <div class="recovery-gen-title">🎟️ Cấp lại mã chuỗi cho fan</div>
-            <p class="hint">Nhập số liệu cũ của fan để xuất mã gửi họ tự dán vào nút <strong>💾 Sao lưu / Khôi phục chuỗi</strong> ngoài trang chủ.</p>
+            <p class="hint">Nhập số liệu cũ của fan để xuất mã gửi họ tự dán vào nút <strong>🔑 Chuyển chuỗi</strong> ngoài trang chủ.</p>
 
             <div class="recovery-grid">
                 <div>
@@ -368,6 +418,24 @@
             </div>
         </div>
 
+        <!-- SỔ TAY GHI CHÚ NỘI BỘ ADMIN (LƯU VĨNH VIỄN, CHỈ MẤT KHI TỰ XÓA) -->
+        <div class="admin-note-section">
+            <div class="admin-note-title">📝 Sổ tay ghi chú Admin</div>
+            <p class="hint">Lưu trữ thông tin nội bộ (số chuỗi của fan, lịch đăng, nhắc việc...). Dữ liệu luôn được giữ lại, chỉ mất khi bạn tự bấm xóa.</p>
+
+            <textarea id="adminNoteInput" class="note-textarea" oninput="handleNoteInput()" placeholder="Ghi chú thông tin tại đây (nhấn Lưu ghi chú hoặc Ctrl + S để đồng bộ lên đám mây)..."></textarea>
+
+            <div class="note-meta-bar">
+                <span id="noteSyncStatus">⏳ Đang tải ghi chú...</span>
+                <span id="noteCharCount">0 ký tự</span>
+            </div>
+
+            <div class="note-actions-row">
+                <button type="button" class="btn-note-save" id="saveNoteBtn" onclick="saveAdminNote()">💾 Lưu ghi chú</button>
+                <button type="button" class="btn-note-clear" id="clearNoteBtn" onclick="clearAdminNote()">🗑️ Xóa ghi chú</button>
+            </div>
+        </div>
+
         <div class="status-msg" id="statusMsg"></div>
     </div>
 
@@ -389,12 +457,16 @@
         const auth = firebase.auth();
         const db = firebase.firestore();
 
+        const LOCAL_NOTE_KEY = 'cxc_admin_persistent_note_v1';
+        let isNoteDirty = false;
+
         // Tự động kiểm tra phiên đăng nhập
         auth.onAuthStateChanged((user) => {
             if (user) {
                 document.getElementById('loginBox').style.display = 'none';
                 document.getElementById('managerBox').style.display = 'block';
                 document.getElementById('userEmailBadge').innerText = user.email;
+                loadAdminNote();
             } else {
                 document.getElementById('loginBox').style.display = 'block';
                 document.getElementById('managerBox').style.display = 'none';
@@ -592,6 +664,129 @@
             copyBtn.innerText = 'Đã copy!';
             copyBtn.style.background = '#e6a100';
         }
+
+        // ==========================================
+        // 📝 SỔ TAY GHI CHÚ NỘI BỘ ADMIN (PERSISTENT)
+        // ==========================================
+        function updateNoteCharCount() {
+            const val = document.getElementById('adminNoteInput').value || '';
+            document.getElementById('noteCharCount').innerText = `${val.length} ký tự`;
+        }
+
+        function handleNoteInput() {
+            const val = document.getElementById('adminNoteInput').value;
+            isNoteDirty = true;
+            try {
+                localStorage.setItem(LOCAL_NOTE_KEY, val);
+            } catch (e) {}
+            updateNoteCharCount();
+            document.getElementById('noteSyncStatus').innerText = '🟠 Đã lưu tạm trên máy · Bấm "Lưu ghi chú" để đồng bộ mây';
+        }
+
+        async function loadAdminNote() {
+            const inputEl = document.getElementById('adminNoteInput');
+            const statusEl = document.getElementById('noteSyncStatus');
+
+            let localCached = '';
+            try {
+                localCached = localStorage.getItem(LOCAL_NOTE_KEY) || '';
+            } catch (e) {}
+
+            if (localCached) {
+                inputEl.value = localCached;
+                updateNoteCharCount();
+            }
+
+            try {
+                const docSnap = await db.collection('admin_notes').doc('shared_note').get();
+                if (docSnap.exists) {
+                    const data = docSnap.data();
+                    const cloudText = data.content || '';
+                    inputEl.value = cloudText;
+                    try { localStorage.setItem(LOCAL_NOTE_KEY, cloudText); } catch (e) {}
+                    updateNoteCharCount();
+                    isNoteDirty = false;
+                    statusEl.innerText = data.updatedTimeText
+                        ? `☁️ Đã đồng bộ (${data.updatedTimeText})`
+                        : '☁️ Đã đồng bộ đám mây';
+                } else {
+                    statusEl.innerText = localCached
+                        ? '💾 Đã tải từ bộ nhớ máy'
+                        : '✨ Sẵn sàng ghi chú';
+                }
+            } catch (err) {
+                console.warn('Firestore note read fallback to localStorage:', err);
+                statusEl.innerText = '💾 Đang lưu trên trình duyệt này';
+            }
+        }
+
+        async function saveAdminNote() {
+            const inputEl = document.getElementById('adminNoteInput');
+            const statusEl = document.getElementById('noteSyncStatus');
+            const btn = document.getElementById('saveNoteBtn');
+            const content = inputEl.value;
+
+            try {
+                localStorage.setItem(LOCAL_NOTE_KEY, content);
+            } catch (e) {}
+
+            btn.disabled = true;
+            btn.innerText = '⏳ Đang lưu...';
+
+            const now = new Date();
+            const timeText = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} ${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+            try {
+                await db.collection('admin_notes').doc('shared_note').set({
+                    content: content,
+                    updatedTimeText: timeText,
+                    updatedBy: auth.currentUser ? auth.currentUser.email : 'admin'
+                });
+                isNoteDirty = false;
+                statusEl.innerText = `✅ Đã lưu vĩnh viễn lúc ${timeText}`;
+            } catch (err) {
+                console.warn('Firestore note write fallback to localStorage:', err);
+                isNoteDirty = false;
+                statusEl.innerText = `💾 Đã lưu trên máy lúc ${timeText} (chưa bật quyền mây)`;
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '💾 Lưu ghi chú';
+            }
+        }
+
+        async function clearAdminNote() {
+            const inputEl = document.getElementById('adminNoteInput');
+            if (!inputEl.value.trim()) {
+                document.getElementById('noteSyncStatus').innerText = '✨ Ghi chú đang trống sẵn rồi';
+                return;
+            }
+
+            if (!confirm('⚠️ Bạn chắc chắn muốn XÓA SẠCH toàn bộ nội dung ghi chú này?\n(Sau khi xóa sẽ không thể khôi phục lại)')) {
+                return;
+            }
+
+            inputEl.value = '';
+            updateNoteCharCount();
+            isNoteDirty = false;
+
+            try {
+                localStorage.removeItem(LOCAL_NOTE_KEY);
+            } catch (e) {}
+
+            try {
+                await db.collection('admin_notes').doc('shared_note').delete();
+            } catch (e) {}
+
+            document.getElementById('noteSyncStatus').innerText = '🗑️ Đã xóa sạch ghi chú';
+        }
+
+        // Phím tắt Ctrl + S để lưu nhanh ghi chú khi đang gõ
+        document.getElementById('adminNoteInput').addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                saveAdminNote();
+            }
+        });
     </script>
 </body>
 </html>

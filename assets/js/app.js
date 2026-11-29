@@ -884,9 +884,29 @@ function incrementDailyCounter() {
 // ĐIỀU KHIỂN CÁC BẢNG THÔNG BÁO (MODALS)
 // ---------------------------------------------
 function closeRulesModal() {
-    document.getElementById('rulesModal').classList.remove('show');
+    const rulesModal = document.getElementById('rulesModal');
+    if (rulesModal) rulesModal.classList.remove('show');
     checkAndShowRecoveryPrompt();
 }
+
+// Chặn mọi thao tác tắt bảng luật ngoài việc bấm nút "Mình Đã Hiểu!"
+(function lockRulesModal() {
+    const rulesModal = document.getElementById('rulesModal');
+    if (!rulesModal) return;
+
+    rulesModal.addEventListener('click', (e) => {
+        if (e.target === rulesModal) {
+            e.stopPropagation();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (rulesModal.classList.contains('show') && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }, true);
+})();
 
 function checkAndShowRecoveryPrompt() {
     const today = getTodayString();

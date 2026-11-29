@@ -246,7 +246,7 @@
     <div class="custom-modal-overlay" id="rulesModal">
         <div class="custom-modal-box">
             <h2>🚨 LƯU Ý GIÚP TRẠM BRB CxC ỔN ĐỊNH 🍀</h2>
-            <div class="rules-content">
+            <div class="rules-content" id="rulesScrollArea">
                 <p style="margin-bottom: 12px; font-weight: 700;">Trạm của chúng ta hiện tại hoạt động nhờ kho dữ liệu miễn phí. Để tránh tình trạng web bị "sập" vì quá tải thao tác, các COER lưu ý giúp trạm 5 nguyên tắc sau nhé:</p>
                 <ul>
                     <li><strong>1. KHÔNG F5 (TẢI LẠI TRANG) LIÊN TỤC</strong>Mỗi lần F5 và chọn lại ngôn ngữ là hệ thống sẽ tốn tài nguyên để load và cập nhật câu mới. Hãy cứ để nguyên tab web đó, bấm Copy xong hệ thống sẽ tự nạp sẵn câu mới cho bạn!</li>
@@ -256,11 +256,11 @@
                     <li><strong>5. THAO TÁC TỪ TỪ</strong>Mọi người thao tác với tốc độ vừa phải là ổn nhất nha! Web free và vẫn đang trong giai đoạn phát triển nên hơi mong manh dễ vỡ. Mong mọi người đừng bực em nó khi em nó bắt đầu lag lag nha. Có thể ngưng một chút rồi quay lại sau cũng sẽ đảm bảo lượng truy cập được giãn ra nè~</li>
                 </ul>
                 <div style="background: #f2fbf4; border: 1.5px dashed #81c784; border-radius: 12px; padding: 9px 12px; margin-top: 10px; font-size: 13px; color: #1a6d30; line-height: 1.4;">
-                    <strong>🔑 MẸO GIỮ CHUỖI:</strong> Hãy mở trạm bằng <strong>Safari/Chrome/...</strong> (tránh mở web trên nền app X/Threads/...) để không bị mất chuỗi. Khi cần <strong>chuyển chuỗi sang thiết bị hoặc trình duyệt khác</strong>, hãy bấm nút <strong>🔑 Chuyển chuỗi</strong> ở góc trên nhé!
+                    <strong>🔑 MẸO GIỮ CHUỖI:</strong> Hãy mở trạm bằng <strong>Safari / Chrome</strong> (tránh mở trong app X/Threads) để không bị mất chuỗi. Khi cần <strong>chuyển chuỗi sang thiết bị hoặc trình duyệt khác</strong>, hãy bấm nút <strong>🔑 Chuyển chuỗi</strong> ở góc trên nhé!
                 </div>
-                <p style="margin-top: 12px; font-weight: 700; color: #1a6d30; text-align: center;">Cảm ơn các tình yêu đã chăm chỉ BRB cho 5 cục vàng nhỏ! Chúc mọi người làm BRB vui vẻ và hiệu quả ạ~</p>
+                <p style="margin-top: 12px; margin-bottom: 14px; font-weight: 700; color: #1a6d30; text-align: center;">Cảm ơn các tình yêu đã chăm chỉ BRB cho 5 cục vàng nhỏ! Chúc mọi người làm BRB vui vẻ và hiệu quả ạ~</p>
+                <button type="button" class="modal-btn" id="rulesConfirmBtn" style="margin-bottom: 6px;" onclick="closeRulesModal()">Mình Đã Hiểu!</button>
             </div>
-            <button class="modal-btn" onclick="closeRulesModal()">Mình Đã Hiểu!</button>
         </div>
     </div>
 
