@@ -25,6 +25,7 @@
             <div class="top-stats-bar">
                 <div class="stat-pill" title="Chuỗi ngày copy liên tiếp">🔥 Chuỗi: <span id="streakCount" class="stat-num">0</span></div>
                 <div class="stat-pill" title="Tổng số caption bạn đã copy từ trước đến nay">🌟 Tổng: <span id="totalCount" class="stat-num">0</span></div>
+                <div class="stat-pill" role="button" tabindex="0" onclick="openBackupModal()" onkeydown="if(event.key==='Enter'||event.key===' ')openBackupModal()" style="cursor: pointer; user-select: none;" title="Lấy mã cất phòng mất hoặc chuyển chuỗi sang máy khác">🔑 Giữ chuỗi</div>
             </div>
             <div class="lace-trim-top"></div>
         </header>
@@ -174,12 +175,6 @@
                     <span class="counter-number" id="copyCounter">0</span>
                     <span>caption</span>
                 </div>
-
-                <div style="text-align: center; margin-top: 8px;">
-                    <button type="button" onclick="openBackupModal()" style="background: #fffefa; border: 1.5px dashed #82c995; color: #1a6d30; font-family: inherit; font-size: 12.5px; font-weight: 700; padding: 5px 14px; border-radius: 999px; cursor: pointer;">
-                        💾 Sao lưu / Khôi phục chuỗi
-                    </button>
-                </div>
             </section>
 
             <!-- X (TWITTER) LINK -->
@@ -260,6 +255,9 @@
                     <li><strong>4. DÙNG 1 TAB DUY NHẤT</strong>Không mở trạm trên nhiều tab trình duyệt cùng lúc để tiết kiệm tài nguyên!</li>
                     <li><strong>5. THAO TÁC TỪ TỪ</strong>Mọi người thao tác với tốc độ vừa phải là ổn nhất nha! Web free và vẫn đang trong giai đoạn phát triển nên hơi mong manh dễ vỡ. Mong mọi người đừng bực em nó khi em nó bắt đầu lag lag nha. Có thể ngưng một chút rồi quay lại sau cũng sẽ đảm bảo lượng truy cập được giãn ra nè~</li>
                 </ul>
+                <div style="background: #f2fbf4; border: 1.5px dashed #81c784; border-radius: 12px; padding: 9px 12px; margin-top: 10px; font-size: 13px; color: #1a6d30; line-height: 1.4;">
+                    <strong>🔑 MẸO GIỮ CHUỖI:</strong> Web tự lưu chuỗi mỗi ngày. Nếu muốn <strong>chuyển chuỗi sang máy khác</strong> hoặc <strong>cất mã phòng mất</strong>, hãy bấm nút <strong>🔑 Giữ chuỗi</strong> ở góc trên cùng nhé!
+                </div>
                 <p style="margin-top: 12px; font-weight: 700; color: #1a6d30; text-align: center;">Cảm ơn các tình yêu đã chăm chỉ BRB cho 5 cục vàng nhỏ! Chúc mọi người làm BRB vui vẻ và hiệu quả ạ~</p>
             </div>
             <button class="modal-btn" onclick="closeRulesModal()">Mình Đã Hiểu!</button>

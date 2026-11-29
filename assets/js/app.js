@@ -52,8 +52,6 @@ let currentCaptionLang = null;
 let isCopying = false;
 let isLoadingCaption = false;
 
-let shuffledCaptions = { en: [], kr: [] };
-
 const welcomePlaceholder = document.getElementById('welcomePlaceholder');
 const captionWorkspace = document.getElementById('captionWorkspace');
 const captionTextEl = document.getElementById('captionText');
@@ -203,8 +201,11 @@ function renderCaption() {
 }
 
 // ==========================================
-// 🌸 DYNAMIC SCALLOPED CLOUD FRAME GENERATOR
+// 🌸 DYNAMIC SCALLOPED CLOUD FRAME GENERATOR (CACHED)
 // ==========================================
+let lastScallopW = 0;
+let lastScallopH = 0;
+
 function updateScallopFrame() {
     const card = document.getElementById('scallopCard');
     const svg = document.getElementById('scallopBgSvg');
@@ -214,7 +215,9 @@ function updateScallopFrame() {
 
     const w = card.offsetWidth;
     const h = card.offsetHeight;
-    if (w <= 0 || h <= 0) return;
+    if (w <= 0 || h <= 0 || (w === lastScallopW && h === lastScallopH)) return;
+    lastScallopW = w;
+    lastScallopH = h;
 
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
 
@@ -271,19 +274,19 @@ function updateScallopFrame() {
     }
 }
 
-let scallopResizeTimer;
+let scallopResizeTimer = null;
 function scheduleScallopUpdate() {
     if (!scallopResizeTimer) {
         scallopResizeTimer = setTimeout(() => {
             scallopResizeTimer = null;
             requestAnimationFrame(updateScallopFrame);
-        }, 100);
+        }, 120);
     }
 }
 window.addEventListener('resize', scheduleScallopUpdate);
 
 // ==========================================
-// 3. COPY BUTTON & BURST PARTICLES
+// 3. COPY BUTTON & BURST PARTICLES (OPTIMIZED DOM)
 // ==========================================
 async function copyTextToClipboard(text) {
     try {
@@ -373,14 +376,17 @@ function burstAnimalEmojis() {
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
 
-    const count = 14;
+    const count = 10;
+    const frag = document.createDocumentFragment();
+    const nodes = [];
+
     for (let i = 0; i < count; i++) {
         const particle = document.createElement('div');
         particle.className = 'burst-particle';
         particle.innerText = emojis[i % emojis.length];
 
         const angle = (i / count) * 2 * Math.PI + (Math.random() - 0.5) * 0.4;
-        const distance = 80 + Math.random() * 90;
+        const distance = 75 + Math.random() * 85;
         const tx = Math.cos(angle) * distance;
         const ty = Math.sin(angle) * distance - 25;
         const rot = (Math.random() - 0.5) * 70;
@@ -391,14 +397,16 @@ function burstAnimalEmojis() {
         particle.style.left = `${centerX}px`;
         particle.style.top = `${centerY}px`;
 
-        document.body.appendChild(particle);
-
-        setTimeout(() => {
-            if (particle.parentNode) {
-                particle.parentNode.removeChild(particle);
-            }
-        }, 1300);
+        frag.appendChild(particle);
+        nodes.push(particle);
     }
+
+    document.body.appendChild(frag);
+    setTimeout(() => {
+        for (let i = 0; i < nodes.length; i++) {
+            if (nodes[i].parentNode) nodes[i].parentNode.removeChild(nodes[i]);
+        }
+    }, 1300);
 }
 
 // ==========================================
@@ -572,12 +580,12 @@ function checkInAppBrowserWarning() {
 
     const notice = document.createElement('div');
     notice.id = 'inAppBrowserNotice';
-    notice.style.cssText = 'background:#fff4e5; border:2px solid #ffb74d; color:#663c00; border-radius:14px; padding:10px 14px; margin:0 0 14px 0; font-size:13px; line-height:1.45; text-align:left; box-shadow:0 3px 0 rgba(255,183,77,0.35);';
-    notice.innerHTML = '⚠️ <strong>Bạn đang mở trạm trong trình duyệt của app (X / Threads / Zalo):</strong> Trình duyệt trong app thường tự xóa dữ liệu qua đêm làm mất chuỗi! Hãy bấm nút <strong>⋯ / Chia sẻ</strong> ➔ chọn <strong>Mở bằng Safari / Chrome</strong> để lưu chuỗi vĩnh viễn nhé!';
+    notice.style.cssText = 'position:relative; background:#fff4e5; border:2px solid #ffb74d; color:#663c00; border-radius:14px; padding:10px 28px 10px 12px; margin:0 0 12px 0; font-size:12.5px; line-height:1.45; text-align:left; box-shadow:0 3px 0 rgba(255,183,77,0.35);';
+    notice.innerHTML = '⚠️ <strong>Bạn đang mở trạm trong app (X / Threads / Zalo):</strong> Trình duyệt trong app hay tự xóa dữ liệu qua đêm! Hãy bấm <strong>⋯ / Chia sẻ</strong> ➔ <strong>Mở bằng Safari / Chrome</strong> để giữ chuỗi vĩnh viễn nhé!<button type="button" onclick="this.parentElement.remove()" aria-label="Đóng" style="position:absolute; top:6px; right:8px; background:none; border:none; color:#663c00; font-weight:800; font-size:14px; cursor:pointer;">✖</button>';
     contentEl.insertBefore(notice, contentEl.firstChild);
 }
 
-// --- Mã Sao Lưu / Khôi Phục Tiến Độ (Offline) ---
+// --- Mã Giữ & Chuyển Chuỗi (Offline) ---
 function computeBackupChecksum(streak, total, dateCompact) {
     const raw = `CXC_SALT_2026_${streak}_${total}_${dateCompact}`;
     let hash = 5381;
@@ -602,21 +610,35 @@ function openBackupModal() {
         modal = document.createElement('div');
         modal.id = 'backupRestoreModal';
         modal.className = 'custom-modal-overlay';
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.classList.remove('show');
+        });
         modal.innerHTML = `
-            <div class="custom-modal-box" style="max-width: 390px;">
-                <h2 style="color: #1a6d30;">💾 SAO LƯU & KHÔI PHỤC CHUỖI</h2>
-                <p style="font-size: 13.5px; margin-bottom: 10px;">Copy mã bên dưới cất đi để phòng khi đổi trình duyệt (X/Threads ➔ Safari/Chrome) hoặc đổi máy không bị mất chuỗi:</p>
-                <div style="display:flex; gap:6px; margin-bottom:14px;">
-                    <input id="myBackupCodeInput" type="text" readonly style="flex:1; padding:9px 10px; border:2px solid #b8e3c4; border-radius:10px; font-weight:800; color:#1a6d30; background:#f4fbf6; font-size:13px;" />
-                    <button type="button" onclick="copyMyBackupCode()" style="background:#2e8b47; color:#fff; border:none; border-radius:10px; padding:0 14px; font-weight:800; cursor:pointer;">Copy</button>
+            <div class="custom-modal-box" style="max-width: 380px; text-align: left;">
+                <h2 style="color: #1a6d30; text-align: center; margin-bottom: 6px;">🔑 GIỮ & CHUYỂN CHUỖI</h2>
+                <p style="font-size: 12.5px; color: #5e7565; text-align: center; margin: 0 0 12px 0; line-height: 1.4;">
+                    Web tự lưu mỗi ngày rồi, chỉ dùng mục này khi cần đổi máy hoặc cất mã phòng thân.
+                </p>
+
+                <div style="background: #f4fbf6; border: 1.5px solid #b8e3c4; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
+                    <div style="font-size: 13px; font-weight: 800; color: #1a6d30; margin-bottom: 6px;">
+                        📤 Lấy mã cất đi / Chuyển sang máy khác:
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <input id="myBackupCodeInput" type="text" readonly style="flex:1; padding:8px 10px; border:1.5px solid #82c995; border-radius:10px; font-weight:800; color:#1a6d30; background:#ffffff; font-size:13px;" />
+                        <button type="button" onclick="copyMyBackupCode()" style="background:#2e8b47; color:#fff; border:none; border-radius:10px; padding:0 14px; font-weight:800; cursor:pointer;">Copy</button>
+                    </div>
                 </div>
-                <hr style="border:none; border-top:1.5px dashed #d8e8dc; margin:12px 0;" />
-                <p style="font-size: 13.5px; margin-bottom: 8px; font-weight:700;">Đã có mã lưu từ trước? Dán vào đây để khôi phục:</p>
-                <input id="restoreCodeInput" type="text" placeholder="Ví dụ: CXC-6-85-20261128-A1B2" style="width:100%; box-sizing:border-box; padding:9px 10px; border:2px solid #f7c2d2; border-radius:10px; font-size:13.5px; margin-bottom:10px;" />
-                <div style="display:flex; flex-direction:column; gap:8px;">
-                    <button type="button" class="modal-btn" onclick="applyRestoreCode()">Khôi Phục Tiến Độ</button>
-                    <button type="button" class="modal-btn-secondary" onclick="document.getElementById('backupRestoreModal').classList.remove('show')">Đóng</button>
+
+                <div style="background: #fff8fa; border: 1.5px solid #f7c2d2; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px;">
+                    <div style="font-size: 13px; font-weight: 800; color: #b83b66; margin-bottom: 6px;">
+                        📥 Đã có mã cũ? Dán vào để lấy lại chuỗi:
+                    </div>
+                    <input id="restoreCodeInput" type="text" placeholder="Dán mã CXC-... vào đây" onkeydown="if(event.key==='Enter')applyRestoreCode()" style="width:100%; box-sizing:border-box; padding:8px 10px; border:1.5px solid #f7c2d2; border-radius:10px; font-size:13px; margin-bottom:8px;" />
+                    <button type="button" class="modal-btn" style="width:100%; margin:0; padding:10px;" onclick="applyRestoreCode()">Nạp Chuỗi Vào Máy Này</button>
                 </div>
+
+                <button type="button" class="modal-btn-secondary" style="width:100%;" onclick="document.getElementById('backupRestoreModal').classList.remove('show')">Đóng</button>
             </div>
         `;
         document.body.appendChild(modal);
@@ -629,13 +651,13 @@ function openBackupModal() {
 async function copyMyBackupCode() {
     const code = document.getElementById('myBackupCodeInput').value;
     const ok = await copyTextToClipboard(code);
-    showToast(ok ? '🍀 Đã copy mã lưu chuỗi! Hãy cất vào Ghi chú nhé!' : 'Không copy được, bạn giữ tay chọn mã để copy nha!');
+    showToast(ok ? '🍀 Đã copy mã giữ chuỗi! Hãy cất vào Ghi chú nhé!' : 'Không copy được, bạn giữ tay chọn mã để copy nha!');
 }
 
 function applyRestoreCode() {
     const raw = (document.getElementById('restoreCodeInput').value || '').trim().toUpperCase();
     const parts = raw.split('-');
-    if (parts.length !== 5 || parts[0] !== 'CXC') {
+    if (parts.length !== 5 || parts[0] !== 'CXC' || !/^\d+$/.test(parts[1]) || !/^\d+$/.test(parts[2]) || !/^\d{8}$/.test(parts[3])) {
         showToast('❌ Mã khôi phục không đúng định dạng!');
         return;
     }
@@ -644,10 +666,6 @@ function applyRestoreCode() {
     const dateCompact = parts[3];
     const sig = parts[4];
 
-    if (!Number.isFinite(streak) || !Number.isFinite(total) || dateCompact.length !== 8) {
-        showToast('❌ Dữ liệu trong mã không hợp lệ!');
-        return;
-    }
     if (computeBackupChecksum(streak, total, dateCompact) !== sig) {
         showToast('❌ Mã khôi phục bị sai hoặc thiếu ký tự!');
         return;
@@ -655,20 +673,39 @@ function applyRestoreCode() {
 
     const formattedDate = `${dateCompact.slice(0, 4)}-${dateCompact.slice(4, 6)}-${dateCompact.slice(6, 8)}`;
     const today = getTodayString();
+    const prevDate = safeGetStorage(DATE_KEY);
+    const prevDaily = (prevDate === today) ? getSafeInt(DAILY_COUNT_KEY) : 0;
 
     clearFrozenState();
-    safeSetStorage(STREAK_KEY, String(streak));
-    safeSetStorage(TOTAL_COUNT_KEY, String(total));
-    safeSetStorage(LAST_STREAK_DATE_KEY, formattedDate);
-    safeSetStorage(DATE_KEY, formattedDate);
-    if (formattedDate !== today) {
-        safeSetStorage(DAILY_COUNT_KEY, '0');
+
+    // Nếu hôm nay trên máy này đã lỡ copy rồi, giữ nguyên số copy hôm nay và tự nối tiếp chuỗi
+    if (prevDaily > 0 && getDiffDays(formattedDate, today) === 1 && streak > 0) {
+        const nextStreak = streak + 1;
+        safeSetStorage(STREAK_KEY, String(nextStreak));
+        safeSetStorage(TOTAL_COUNT_KEY, String(total + prevDaily));
+        safeSetStorage(LAST_STREAK_DATE_KEY, today);
+        safeSetStorage(DATE_KEY, today);
+        safeSetStorage(DAILY_COUNT_KEY, String(prevDaily));
+    } else {
+        safeSetStorage(STREAK_KEY, String(streak));
+        safeSetStorage(TOTAL_COUNT_KEY, String(total));
+        safeSetStorage(LAST_STREAK_DATE_KEY, formattedDate);
+        safeSetStorage(DATE_KEY, formattedDate);
+        if (formattedDate !== today) {
+            safeSetStorage(DAILY_COUNT_KEY, '0');
+        } else if (prevDaily > 0) {
+            safeSetStorage(DAILY_COUNT_KEY, String(prevDaily));
+        }
     }
 
     syncAllStorageLayers();
     initDailyCounter(true);
     document.getElementById('backupRestoreModal').classList.remove('show');
-    showToast(`🎉 Đã khôi phục thành công chuỗi ${streak} ngày & tổng ${total} câu!`);
+    checkAndShowRecoveryPrompt();
+
+    const finalStreak = getSafeInt(STREAK_KEY);
+    const finalTotal = getSafeInt(TOTAL_COUNT_KEY);
+    showToast(`🎉 Đã nạp thành công chuỗi ${finalStreak} ngày & tổng ${finalTotal} câu!`);
 }
 
 function clearFrozenState() {
@@ -913,7 +950,6 @@ const streakAudioFiles = [
     "assets/audio/streak_4.mp3",
     "assets/audio/streak_5.mp3"
 ];
-const STREAK_INDEX_KEY = 'cloveris_streak_audio_index';
 
 let currentModalStreak = 0;
 let mascotTapCount = 0;
@@ -1073,8 +1109,10 @@ function prefetchNextPoyoiyoiAudio() {
         if (!poyoiyoiAudios || poyoiyoiAudios.length === 0) return;
         if (shuffledAudios.length === 0) shuffledAudios = shuffleArray([...poyoiyoiAudios]);
         const next = shuffledAudios[shuffledAudios.length - 1];
-        poyoiyoiPrefetchEl = new Audio();
-        poyoiyoiPrefetchEl.preload = 'auto';
+        if (!poyoiyoiPrefetchEl) {
+            poyoiyoiPrefetchEl = new Audio();
+            poyoiyoiPrefetchEl.preload = 'auto';
+        }
         poyoiyoiPrefetchEl.src = next;
     } catch (e) {}
 }
@@ -1130,35 +1168,6 @@ function playPoyoiyoiSound(retry = 0) {
     }
 }
 
-function playCuteWebAudioPop() {
-    try {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-        const ctx = new AudioContext();
-
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        const freqs = [[520, 880], [440, 780], [600, 1020], [350, 700]];
-        const chosen = freqs[Math.floor(Math.random() * freqs.length)];
-
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(chosen[0], ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(chosen[1], ctx.currentTime + 0.12);
-
-        gain.gain.setValueAtTime(0.28, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.28);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start();
-        osc.stop(ctx.currentTime + 0.29);
-    } catch (e) {
-        console.error(e);
-    }
-}
-
 function spawnAudioNotes() {
     const notes = ['🎶', '🎵', '✨', '🍀', '💚'];
     const rect = poyoiyoiBtn.getBoundingClientRect();
@@ -1187,8 +1196,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Kiểm tra thêm lớp dự phòng IndexedDB nếu localStorage & Cookie bị xóa sạch
     const currentTotal = getSafeInt(TOTAL_COUNT_KEY);
     const currentStreak = getSafeInt(STREAK_KEY);
+    const currentFrozen = getSafeInt(FROZEN_STREAK_KEY);
     const idbBackup = await readStatsIDB();
-    if (idbBackup && (idbBackup.total > currentTotal || idbBackup.streak > currentStreak)) {
+    if (idbBackup && (idbBackup.total > currentTotal || idbBackup.streak > currentStreak || idbBackup.frozenStreak > currentFrozen)) {
         applyStatsPayload(idbBackup);
         initDailyCounter(true);
     }
