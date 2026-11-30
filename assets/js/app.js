@@ -30,7 +30,7 @@ const poyoiyoiAudios = [
     "assets/audio/51.mp3", "assets/audio/52.mp3", "assets/audio/53.mp3", "assets/audio/54.mp3", "assets/audio/55.mp3",
     "assets/audio/56.mp3", "assets/audio/57.mp3", "assets/audio/58.mp3", "assets/audio/59.mp3", "assets/audio/60.mp3",
     "assets/audio/61.mp3", "assets/audio/62.mp3", "assets/audio/63.mp3", "assets/audio/64.mp3", "assets/audio/65.mp3",
-    "assets/audio/66.mp3", "assets/audio/67.mp3", "assets/audio/68.mp3", "assets/audio/69.mp3", "assets/audio/70.mp3"
+    "assets/audio/66.mp3", "assets/audio/67.mp3", "assets/audio/68.mp3"
 ];
 
 const poyoiyoiQuotes = [
@@ -968,7 +968,9 @@ const streakAudioFiles = [
     "assets/audio/streak_2.mp3",
     "assets/audio/streak_3.mp3",
     "assets/audio/streak_4.mp3",
-    "assets/audio/streak_5.mp3"
+    "assets/audio/streak_5.mp3",
+    "assets/audio/streak_6.mp3",
+    "assets/audio/streak_7.mp3"
 ];
 
 let currentModalStreak = 0;
