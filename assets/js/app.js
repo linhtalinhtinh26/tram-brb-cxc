@@ -739,6 +739,30 @@ function updateRecoveryBanner() {
     }
 }
 
+function formatStatNumber(num) {
+    if (num >= 10000) {
+        return Math.floor(num / 1000) + 'k'; // VD: 12500 -> 12k
+    }
+    if (num >= 1000) {
+        const k = Math.floor(num / 100) / 10;
+        return (Number.isInteger(k) ? k.toFixed(0) : k.toFixed(1)) + 'k'; // VD: 1000 -> 1k, 1250 -> 1.2k
+    }
+    return String(num);
+}
+
+function renderStatsUI(streak, total) {
+    const streakEl = document.getElementById('streakCount');
+    const totalEl = document.getElementById('totalCount');
+    if (streakEl) {
+        streakEl.innerText = formatStatNumber(streak);
+        if (streakEl.parentElement) streakEl.parentElement.title = `Chuỗi ngày copy liên tiếp: ${streak} ngày`;
+    }
+    if (totalEl) {
+        totalEl.innerText = formatStatNumber(total);
+        if (totalEl.parentElement) totalEl.parentElement.title = `Tổng số caption bạn đã copy: ${total} câu`;
+    }
+}
+
 function initDailyCounter(isSilentRestore = false) {
     const today = getTodayString();
     let storedDate = safeGetStorage(DATE_KEY);
@@ -804,8 +828,7 @@ function initDailyCounter(isSilentRestore = false) {
     }
 
     copyCounterEl.innerText = dailyCount;
-    document.getElementById('totalCount').innerText = totalCount;
-    document.getElementById('streakCount').innerText = streak;
+    renderStatsUI(streak, totalCount);
 
     updateRecoveryBanner();
     syncAllStorageLayers();
@@ -828,7 +851,6 @@ function incrementDailyCounter() {
 
     totalCount++;
     safeSetStorage(TOTAL_COUNT_KEY, totalCount.toString());
-    document.getElementById('totalCount').innerText = totalCount;
 
     if (storedDate !== today) {
         dailyCount = 1;
@@ -848,7 +870,6 @@ function incrementDailyCounter() {
             streak = frozenStreak + 1;
             safeSetStorage(STREAK_KEY, streak.toString());
             safeSetStorage(LAST_STREAK_DATE_KEY, today);
-            document.getElementById('streakCount').innerText = streak;
 
             clearFrozenState();
             frozenStreak = 0;
@@ -868,12 +889,12 @@ function incrementDailyCounter() {
 
             safeSetStorage(STREAK_KEY, streak.toString());
             safeSetStorage(LAST_STREAK_DATE_KEY, today);
-            document.getElementById('streakCount').innerText = streak;
 
             if (streak > 0 && streak % 5 === 0) justHitMilestone = true;
         }
     }
 
+    renderStatsUI(streak, totalCount);
     updateRecoveryBanner();
     syncAllStorageLayers();
 
@@ -947,11 +968,11 @@ function declineRecovery() {
     if (dailyCount > 0) {
         safeSetStorage(STREAK_KEY, '1');
         safeSetStorage(LAST_STREAK_DATE_KEY, today);
-        document.getElementById('streakCount').innerText = '1';
+        renderStatsUI(1, getSafeInt(TOTAL_COUNT_KEY));
     } else {
         safeSetStorage(STREAK_KEY, '0');
         safeRemoveStorage(LAST_STREAK_DATE_KEY);
-        document.getElementById('streakCount').innerText = '0';
+        renderStatsUI(0, getSafeInt(TOTAL_COUNT_KEY));
     }
 
     syncAllStorageLayers();
