@@ -1,0 +1,25 @@
+{
+  "name": "TRẠM BRB CxC",
+  "short_name": "TRẠM CxC",
+  "description": "Trạm Caption Brand Reputation CORTIShield x CLOVERIS",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e2f4e5",
+  "theme_color": "#2b7a42",
+  "icons": [
+    {
+      "src": "assets/images/poyoiyoi.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/images/poyoiyoi.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
