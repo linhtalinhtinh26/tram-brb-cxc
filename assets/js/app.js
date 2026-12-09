@@ -834,7 +834,13 @@ function initDailyCounter(isSilentRestore = false) {
     syncAllStorageLayers();
 
     if (!isSilentRestore) {
-        document.getElementById('rulesModal').classList.add('show');
+        const lastSeenRulesDate = safeGetStorage(RULES_SEEN_DATE_KEY);
+        if (lastSeenRulesDate !== today) {
+            isManualRulesOpen = false;
+            document.getElementById('rulesModal').classList.add('show');
+        } else {
+            checkAndShowRecoveryPrompt();
+        }
     }
 }
 
@@ -904,27 +910,54 @@ function incrementDailyCounter() {
 // ---------------------------------------------
 // ĐIỀU KHIỂN CÁC BẢNG THÔNG BÁO (MODALS)
 // ---------------------------------------------
+const RULES_SEEN_DATE_KEY = 'cloveris_br_rules_seen_date';
+let isManualRulesOpen = false;
+
+function openRulesModal() {
+    const rulesModal = document.getElementById('rulesModal');
+    const scrollArea = document.getElementById('rulesScrollArea');
+    if (!rulesModal) return;
+
+    isManualRulesOpen = true;
+    if (scrollArea) scrollArea.scrollTop = 0;
+    rulesModal.classList.add('show');
+}
+
 function closeRulesModal() {
     const rulesModal = document.getElementById('rulesModal');
     if (rulesModal) rulesModal.classList.remove('show');
-    checkAndShowRecoveryPrompt();
+
+    safeSetStorage(RULES_SEEN_DATE_KEY, getTodayString());
+
+    if (!isManualRulesOpen) {
+        checkAndShowRecoveryPrompt();
+    }
+    isManualRulesOpen = false;
 }
 
-// Chặn mọi thao tác tắt bảng luật ngoài việc bấm nút "Mình Đã Hiểu!"
+// Khóa tắt nhầm ở lần hiện tự động đầu ngày; cho phép chạm ra ngoài để đóng khi bấm xem lại từ nút nổi
 (function lockRulesModal() {
     const rulesModal = document.getElementById('rulesModal');
     if (!rulesModal) return;
 
     rulesModal.addEventListener('click', (e) => {
         if (e.target === rulesModal) {
-            e.stopPropagation();
+            if (isManualRulesOpen) {
+                closeRulesModal();
+            } else {
+                e.stopPropagation();
+            }
         }
     });
 
     document.addEventListener('keydown', (e) => {
         if (rulesModal.classList.contains('show') && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();
-            e.stopPropagation();
+            if (isManualRulesOpen && e.key === 'Escape') {
+                closeRulesModal();
+            } else {
+                e.stopPropagation();
+            }
         }
     }, true);
 })();

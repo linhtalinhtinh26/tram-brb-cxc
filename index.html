@@ -50,9 +50,65 @@
                 font-size: clamp(11.5px, 3.2vw, 13px);
             }
         }
+        /* Nút nổi Lưu ý / Thông báo ở góc dưới bên phải */
+        #floatingRulesBtn {
+            position: fixed;
+            right: 14px;
+            bottom: 16px;
+            z-index: 900;
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            background: #f4fbf6;
+            color: #1a6d30;
+            border: 2px solid #2b7a42;
+            border-radius: 999px;
+            padding: 3px 6px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #2b7a42, 0 6px 14px rgba(26, 109, 48, 0.2);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #floatingRulesBtn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #2b7a42, 0 3px 8px rgba(26, 109, 48, 0.2);
+        }
+        #floatingRulesBtn .bell-icon {
+            display: inline-block;
+            font-size: 13.5px;
+            transform-origin: top center;
+            animation: noticeBellWiggle 3.5s ease-in-out infinite;
+        }
+        #floatingRulesBtn .notice-dot {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            width: 9px;
+            height: 9px;
+            background: #ff5252;
+            border: 1.5px solid #ffffff;
+            border-radius: 50%;
+        }
+        @keyframes noticeBellWiggle {
+            0%, 82%, 100% { transform: rotate(0deg); }
+            86% { transform: rotate(14deg); }
+            90% { transform: rotate(-12deg); }
+            94% { transform: rotate(8deg); }
+            98% { transform: rotate(-5deg); }
+        }
+        body {
+            padding-bottom: 54px;
+        }
     </style>
 </head>
-
+<!-- Nút nổi mở lại bảng Hướng dẫn & Lưu ý -->
+<button type="button" id="floatingRulesBtn" onclick="openRulesModal()" aria-label="Xem hướng dẫn và lưu ý">
+    <span class="bell-icon">🍀</span>
+    <span>Notice</span>
+</button>
 <body>
 
     <main class="scrapbook-wrapper">
