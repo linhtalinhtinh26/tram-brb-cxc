@@ -1024,7 +1024,16 @@ const streakAudioFiles = [
     "assets/audio/streak_4.mp3",
     "assets/audio/streak_5.mp3",
     "assets/audio/streak_6.mp3",
-    "assets/audio/streak_7.mp3"
+    "assets/audio/streak_7.mp3",
+    "assets/audio/streak_8.mp3",
+    "assets/audio/streak_9.mp3",
+    "assets/audio/streak_10.mp3",
+    "assets/audio/streak_11.mp3",
+    "assets/audio/streak_12.mp3",
+    "assets/audio/streak_13.mp3",
+    "assets/audio/streak_14.mp3",
+    "assets/audio/streak_15.mp3"
+
 ];
 
 let currentModalStreak = 0;
