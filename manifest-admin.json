@@ -1,0 +1,25 @@
+{
+  "name": "Admin Trạm BRB CxC",
+  "short_name": "Admin CxC",
+  "description": "Trang quản lý kho caption & Sổ tay Admin",
+  "start_url": "./refill_caption.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e2f4e5",
+  "theme_color": "#2b7a42",
+  "icons": [
+    {
+      "src": "assets/images/cloveris.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/images/cloveris.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
